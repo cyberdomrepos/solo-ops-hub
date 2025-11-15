@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id String @id @default(cuid())
+  name String 
+  email String?
+  platform ClientPlatform @default(DIRECT)
+  notes String?
+  websiteUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  projects Project[]
+} 
+
+enum ClientPlatform {
+  FIVERR
+  UPWORK
+  DIRECT
+  LOCAL
+  OTHER
+}
+
+model Project {
+  id String @id @default(cuid())
+  client Client @relation(fields: [clientId], references: [id])
+  clientId String
+  title String
+  type ProjectType @default(OTHER)
+  status ProjectStatus @default(PLANNED)
+  budget Decimal @db.Decimal(10, 2)
+  currency String
+  startDate DateTime?
+  dueDate DateTime? 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tasks Task[]
+  payments Payment[]
+}
+
+enum ProjectType {
+  MUSIC
+  WEB_DEV
+  DESIGN
+  OTHER
+}
+
+enum ProjectStatus{
+  PLANNED
+  ACTIVE
+  DELIVERED
+  CANCELLED
+}
+
+model Task {
+  id String @id @default(cuid())
+  project Project @relation(fields: [projectId], references: [id])
+  projectId String
+  title String
+  status TaskStatus @default(TODO)
+  dueDate DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt 
+}
+
+enum TaskStatus{
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Payment{
+  id String @id @default(cuid())
+  project Project @relation(fields: [projectId], references: [id])
+  projectId String
+  amount Decimal @db.Decimal(10, 2)
+  currency String @default("USD")
+  date DateTime @default(now())
+  source String? // Fiverr order ID, invoice number, etc.
+  createdAt DateTime @default(now())
+}
